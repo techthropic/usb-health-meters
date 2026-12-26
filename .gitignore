@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+# readings and raw logs are health data: never commit them
+*.jsonl
+*.csv
+*.log
+mqtt.env

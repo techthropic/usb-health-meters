@@ -1,0 +1,15 @@
+[Unit]
+Description=Read the %i when it is plugged in
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=@USER@
+Group=plugdev
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/@UID@/bus
+Environment="XDG_DATA_HOME=@DATA@" "XDG_CONFIG_HOME=@CONFIG@"
+ExecStart=@PROGRAM@ auto %i
+TimeoutStartSec=300
+NoNewPrivileges=true
+ProtectSystem=full

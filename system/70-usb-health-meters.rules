@@ -1,0 +1,10 @@
+# usb-health-meters: access for the plugdev group, and one automatic read when a meter is plugged in.
+
+# Accu-Chek Active
+ACTION!="remove", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="173a", ATTR{idProduct}=="21cc", MODE="0660", GROUP="plugdev"
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="173a", ATTR{idProduct}=="21cc", TAG+="systemd", ENV{SYSTEMD_WANTS}+="usb-health-meters@accu-chek-active.service"
+
+# Microlife PF100. 04b4:5500 is a generic Cypress bridge that other products use as well, including some
+# blood pressure monitors: if you own one of those, delete these two lines.
+ACTION!="remove", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="04b4", ATTR{idProduct}=="5500", MODE="0660", GROUP="plugdev"
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="04b4", ATTR{idProduct}=="5500", TAG+="systemd", ENV{SYSTEMD_WANTS}+="usb-health-meters@microlife-pf100.service"

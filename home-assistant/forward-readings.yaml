@@ -1,0 +1,39 @@
+# Sends every reading to another program over HTTP (a diary, a database, a spreadsheet service).
+# Save it as a package (https://www.home-assistant.io/docs/configuration/packages/) and change the URL.
+#
+# - max: 1000. A connection sends the whole memory, hundreds of messages at once. "queued" stops at 10 by default and
+#   the rest would be LOST with no error.
+# - The message is forwarded untouched. Templates turn numbers into other types, and 100 can arrive as "100".
+# - The other side must discard repeats by device, local time and values: every connection sends everything again.
+#   That is also the retry: what failed today arrives next time.
+rest_command:
+  forward_health_reading:
+    url: "http://my-diary.example/api/readings"
+    method: POST
+    content_type: application/json
+    payload: "{{ body | tojson }}"
+    timeout: 15
+
+automation:
+  - id: forward_health_readings
+    alias: Forward USB health readings
+    mode: queued
+    max: 1000
+    triggers:
+      - trigger: mqtt
+        topic: usb-health-meters/+/reading
+        qos: 1
+    conditions: "{{ trigger.payload_json is defined }}"
+    actions:
+      - action: rest_command.forward_health_reading
+        data:
+          body: "{{ trigger.payload_json }}"
+        response_variable: answer
+        continue_on_error: true
+      - if: "{{ answer is not defined or answer.status not in [200, 201, 204] }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: forward_health_readings
+              title: A health reading was not accepted
+              message: "HTTP {{ answer.status if answer is defined else 'no answer' }}. It is sent again on the next connection."

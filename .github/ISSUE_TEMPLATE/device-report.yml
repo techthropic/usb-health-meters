@@ -1,0 +1,22 @@
+name: I tried it with a meter
+description: Whether it worked or not, and whether or not your model is on the list
+labels: ["device report"]
+body:
+  - type: markdown
+    attributes:
+      value: "**Do not paste your readings, the serial number or a raw log.** This page is public."
+  - type: input
+    id: model
+    attributes: { label: Brand and exact model, description: "As printed on the back label", placeholder: "Accu-Chek Active, model GB" }
+    validations: { required: true }
+  - type: input
+    id: usb
+    attributes: { label: USB ID, description: "Run lsusb with the meter connected and copy the four:four digits", placeholder: "173a:21cc" }
+    validations: { required: true }
+  - type: dropdown
+    id: result
+    attributes: { label: "Did it work?", options: ["Yes, and the readings match the screen", "Yes, but I did not compare with the screen", "Partly", "No"] }
+    validations: { required: true }
+  - type: textarea
+    id: details
+    attributes: { label: What happened, description: "Linux version, output of `usb-health-meters info`, error message. Leave your values out." }

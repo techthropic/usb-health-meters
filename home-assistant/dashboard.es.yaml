@@ -1,0 +1,54 @@
+# Una vista de Salud, solo con tarjetas que ya trae Home Assistant.
+# Tablero → Editar → Editor de configuración en bruto → pégala debajo de «views:».
+# Si solo tienes uno de los dos aparatos, borra la otra sección.
+- title: Salud
+  path: health
+  icon: mdi:heart-pulse
+  type: sections
+  max_columns: 2
+  sections:
+    - type: grid
+      cards:
+        - type: heading
+          heading: Glucosa
+          icon: mdi:water
+        # Texto y no una tarjeta de sensor: con Hi o Lo el sensor queda sin valor, y «desconocido» escondería justo la
+        # lectura que más importa.
+        - type: markdown
+          grid_options: {columns: full}
+          content: |-
+            {%- set s = 'sensor.accu_chek_active_glucose' -%}
+            {%- set flag = state_attr(s, 'flag') -%} {%- set t = state_attr(s, 'measured_at') -%}
+            {%- set meal = {'before_meal': 'antes de comer', 'after_meal': 'después de comer'}.get(state_attr(s, 'meal')) -%}
+            # {% if flag == 'high' %}HI: por encima del rango del aparato{% elif flag == 'low' %}LO: por debajo del rango del aparato{% elif is_number(states(s)) %}{{ states(s) }} mg/dL{% else %}Sin lecturas{% endif %}
+
+            {{ as_datetime(t).strftime('%d/%m %H:%M') ~ ((' · ' ~ meal) if meal else '') if t else 'Conecta el aparato' }}
+        - type: markdown
+          grid_options: {columns: full}
+          content: |-
+            {%- set names = {'before_meal': 'antes', 'after_meal': 'después'} -%}
+            | Medida | mg/dL | Comida |
+            |:--|--:|:--|
+            {% for r in ((state_attr('sensor.accu_chek_active_recent_readings', 'readings') or [])[-8:]) | reverse -%}
+            | {{ as_datetime(r.measured_at).strftime('%d/%m %H:%M') }} | {{ {'high': 'HI', 'low': 'LO'}.get(r.flag | default('')) or r.glucose_mg_dl }} | {{ names.get(r.meal | default(''), '') }} |
+            {% endfor %}
+    - type: grid
+      cards:
+        - type: heading
+          heading: Respiración
+          icon: mdi:lungs
+        - type: markdown
+          grid_options: {columns: full}
+          content: |-
+            {%- set s = 'sensor.microlife_pf100_peak_flow' -%} {%- set t = state_attr(s, 'measured_at') -%}
+            # {% if is_number(states(s)) %}{{ states(s) }} L/min{% else %}Sin lecturas{% endif %}
+
+            {{ ('FEV1 ' ~ states('sensor.microlife_pf100_fev1') | replace('.', ',') ~ ' L · ' ~ as_datetime(t).strftime('%d/%m %H:%M')) if t else 'Conecta el aparato y enciéndelo' }}
+        - type: markdown
+          grid_options: {columns: full}
+          content: |-
+            | Medida | Flujo máx. | FEV1 |
+            |:--|--:|--:|
+            {% for r in ((state_attr('sensor.microlife_pf100_recent_readings', 'readings') or [])[-8:]) | reverse -%}
+            | {{ as_datetime(r.measured_at).strftime('%d/%m %H:%M') }} | {{ r.pef_l_min }} | {{ ('%.2f' | format(r.fev1_l)) | replace('.', ',') }} |
+            {% endfor %}

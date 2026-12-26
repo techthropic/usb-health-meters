@@ -1,0 +1,42 @@
+# Charts with the REAL date of each measurement. Needs ApexCharts Card, from HACS:
+# https://github.com/RomRider/apexcharts-card
+# Home Assistant's own history graph would place every point at the moment you plugged the meter in.
+- type: custom:apexcharts-card
+  graph_span: 30d
+  header: {show: true, title: Glucose (mg/dL)}
+  apex_config: {markers: {size: 3}}
+  series:
+    - entity: sensor.accu_chek_active_recent_readings
+      name: Before a meal
+      type: line
+      curve: straight     # a smooth curve draws values nobody measured
+      extend_to: false    # do not stretch the last reading until now
+      color: "#60a5fa"
+      stroke_width: 2
+      data_generator: |
+        return (entity.attributes.readings || []).filter(r => r.glucose_mg_dl !== null && r.meal === 'before_meal')
+          .map(r => [new Date(r.measured_at).getTime(), r.glucose_mg_dl]);
+    - entity: sensor.accu_chek_active_recent_readings
+      name: After a meal, or no mark
+      type: line
+      curve: straight     # a smooth curve draws values nobody measured
+      extend_to: false    # do not stretch the last reading until now
+      color: "#f87171"
+      stroke_width: 2
+      data_generator: |
+        return (entity.attributes.readings || []).filter(r => r.glucose_mg_dl !== null && r.meal !== 'before_meal')
+          .map(r => [new Date(r.measured_at).getTime(), r.glucose_mg_dl]);
+- type: custom:apexcharts-card
+  graph_span: 30d
+  header: {show: true, title: Peak flow (L/min)}
+  apex_config: {markers: {size: 3}}
+  series:
+    - entity: sensor.microlife_pf100_recent_readings
+      name: Peak flow
+      type: line
+      curve: straight     # a smooth curve draws values nobody measured
+      extend_to: false    # do not stretch the last reading until now
+      color: "#22d3ee"
+      stroke_width: 2
+      data_generator: |
+        return (entity.attributes.readings || []).map(r => [new Date(r.measured_at).getTime(), r.pef_l_min]);

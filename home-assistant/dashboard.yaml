@@ -1,0 +1,54 @@
+# A Health view, only with cards that come with Home Assistant.
+# Dashboard → Edit → Raw configuration editor → paste it under "views:".
+# With only one of the two meters, delete the other section.
+- title: Health
+  path: health
+  icon: mdi:heart-pulse
+  type: sections
+  max_columns: 2
+  sections:
+    - type: grid
+      cards:
+        - type: heading
+          heading: Glucose
+          icon: mdi:water
+        # Text and not a plain sensor card: with Hi or Lo the sensor has no value, and "unknown" would hide the one
+        # reading that matters most.
+        - type: markdown
+          grid_options: {columns: full}
+          content: |-
+            {%- set s = 'sensor.accu_chek_active_glucose' -%}
+            {%- set flag = state_attr(s, 'flag') -%} {%- set t = state_attr(s, 'measured_at') -%}
+            {%- set meal = {'before_meal': 'before a meal', 'after_meal': 'after a meal'}.get(state_attr(s, 'meal')) -%}
+            # {% if flag == 'high' %}HI: above the meter's range{% elif flag == 'low' %}LO: below the meter's range{% elif is_number(states(s)) %}{{ states(s) }} mg/dL{% else %}No reading yet{% endif %}
+
+            {{ as_datetime(t).strftime('%b %d, %H:%M') ~ ((' · ' ~ meal) if meal else '') if t else 'Plug in the meter' }}
+        - type: markdown
+          grid_options: {columns: full}
+          content: |-
+            {%- set names = {'before_meal': 'before', 'after_meal': 'after'} -%}
+            | Measured | mg/dL | Meal |
+            |:--|--:|:--|
+            {% for r in ((state_attr('sensor.accu_chek_active_recent_readings', 'readings') or [])[-8:]) | reverse -%}
+            | {{ as_datetime(r.measured_at).strftime('%b %d, %H:%M') }} | {{ {'high': 'HI', 'low': 'LO'}.get(r.flag | default('')) or r.glucose_mg_dl }} | {{ names.get(r.meal | default(''), '') }} |
+            {% endfor %}
+    - type: grid
+      cards:
+        - type: heading
+          heading: Breathing
+          icon: mdi:lungs
+        - type: markdown
+          grid_options: {columns: full}
+          content: |-
+            {%- set s = 'sensor.microlife_pf100_peak_flow' -%} {%- set t = state_attr(s, 'measured_at') -%}
+            # {% if is_number(states(s)) %}{{ states(s) }} L/min{% else %}No reading yet{% endif %}
+
+            {{ ('FEV1 ' ~ states('sensor.microlife_pf100_fev1') ~ ' L · ' ~ as_datetime(t).strftime('%b %d, %H:%M')) if t else 'Plug in the meter and switch it on' }}
+        - type: markdown
+          grid_options: {columns: full}
+          content: |-
+            | Measured | Peak flow | FEV1 |
+            |:--|--:|--:|
+            {% for r in ((state_attr('sensor.microlife_pf100_recent_readings', 'readings') or [])[-8:]) | reverse -%}
+            | {{ as_datetime(r.measured_at).strftime('%b %d, %H:%M') }} | {{ r.pef_l_min }} | {{ '%.2f' | format(r.fev1_l) }} |
+            {% endfor %}
